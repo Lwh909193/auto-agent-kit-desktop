@@ -1,242 +1,197 @@
-# AutoAgentKit Desktop — 详细开发计划
-
-> 2026-06-23 | 鳌龙至尊 🦞
-> 目标：7-10 天出 MVP
+﻿# Lynx AI 鈥?璇︾粏寮€鍙戣鍒?
+> 2026-06-23 | 槌岄緳鑷冲皧 馃
+> 鐩爣锛?-10 澶╁嚭 MVP
 
 ---
 
-## 前置准备
+## 鍓嶇疆鍑嗗
 
-### 环境检查清单
-- [ ] Node.js >= 18（确认版本）
-- [ ] Python >= 3.10（确认版本）
-- [ ] npm / yarn / pnpm（选一个）
-- [ ] Git（已配好）
-- [ ] Electron 环境（Windows Build Tools）
-- [ ] 各模型 API Key（OpenAI / Claude / DeepSeek / 硅基流动）
-
-### 目录结构
+### 鐜妫€鏌ユ竻鍗?- [ ] Node.js >= 18锛堢‘璁ょ増鏈級
+- [ ] Python >= 3.10锛堢‘璁ょ増鏈級
+- [ ] npm / yarn / pnpm锛堥€変竴涓級
+- [ ] Git锛堝凡閰嶅ソ锛?- [ ] Electron 鐜锛圵indows Build Tools锛?- [ ] 鍚勬ā鍨?API Key锛圤penAI / Claude / DeepSeek / 纭呭熀娴佸姩锛?
+### 鐩綍缁撴瀯
 
 ```
 AutoAgentKit/
-├── desktop/                    # Electron 前端项目
-│   ├── package.json
-│   ├── electron/
-│   │   ├── main.ts             # Electron 主进程
-│   │   ├── preload.ts          # 预加载脚本（IPC 桥接）
-│   │   └── python-bridge.ts    # Python 子进程管理
-│   ├── src/
-│   │   ├── App.tsx
-│   │   ├── main.tsx            # React 入口
-│   │   ├── components/
-│   │   │   ├── Chat/
-│   │   │   │   ├── ChatPanel.tsx        # 聊天面板
-│   │   │   │   ├── MessageList.tsx      # 消息列表
-│   │   │   │   ├── MessageBubble.tsx    # 单条消息
-│   │   │   │   └── InputBox.tsx         # 输入框
-│   │   │   ├── TaskPanel/
-│   │   │   │   ├── TaskPanel.tsx        # 任务面板
-│   │   │   │   ├── StepCard.tsx         # 步骤卡片
-│   │   │   │   └── ExecutionLog.tsx     # 执行日志
-│   │   │   ├── Dashboard/
-│   │   │   │   ├── Dashboard.tsx        # 仪表板
-│   │   │   │   ├── TokenChart.tsx       # Token 用量图
-│   │   │   │   ├── CostChart.tsx        # 成本图
-│   │   │   │   └── SuccessRate.tsx      # 成功率
-│   │   │   ├── Settings/
-│   │   │   │   ├── SettingsPanel.tsx    # 设置面板
-│   │   │   │   ├── ModelConfig.tsx      # 模型配置
-│   │   │   │   └── PluginManager.tsx    # 插件管理
-│   │   │   └── Layout/
-│   │   │       ├── Sidebar.tsx          # 侧边栏
-│   │   │       └── TopBar.tsx           # 顶栏
-│   │   ├── hooks/
-│   │   │   ├── useChat.ts              # 聊天逻辑
-│   │   │   ├── useTask.ts              # 任务逻辑
-│   │   │   └── useDashboard.ts         # 仪表板逻辑
-│   │   ├── services/
-│   │   │   └── python-bridge.ts        # 前端调 Python 的封装
-│   │   ├── types/
-│   │   │   └── index.ts                # TypeScript 类型定义
-│   │   └── styles/
-│   │       └── globals.css
-│   ├── tailwind.config.js
-│   ├── tsconfig.json
-│   ├── vite.config.ts
-│   └── electron-builder.yml
-├── backend/                    # Python 后端
-│   ├── requirements.txt
-│   ├── main.py                 # FastAPI 入口
-│   ├── api/
-│   │   ├── __init__.py
-│   │   ├── chat.py             # 聊天 API
-│   │   ├── tasks.py            # 任务 API
-│   │   ├── dashboard.py        # 仪表板 API
-│   │   ├── models.py           # 模型配置 API
-│   │   └── plugins.py          # 插件管理 API
-│   ├── core/
-│   │   ├── __init__.py
-│   │   ├── agent_engine.py     # Agent 执行引擎（集成 AutoAgentKit）
-│   │   ├── chat_engine.py      # 聊天引擎（多模型）
-│   │   └── mcp_bridge.py       # MCP 桥接
-│   ├── db/
-│   │   ├── __init__.py
-│   │   ├── database.py         # SQLite 数据库
-│   │   └── models.py           # ORM 模型
-│   └── config/
-│       ├── __init__.py
-│       └── settings.py         # 配置管理
-└── shared/
-    └── types.py                # 前后端共享类型
-```
+鈹溾攢鈹€ desktop/                    # Electron 鍓嶇椤圭洰
+鈹?  鈹溾攢鈹€ package.json
+鈹?  鈹溾攢鈹€ electron/
+鈹?  鈹?  鈹溾攢鈹€ main.ts             # Electron 涓昏繘绋?鈹?  鈹?  鈹溾攢鈹€ preload.ts          # 棰勫姞杞借剼鏈紙IPC 妗ユ帴锛?鈹?  鈹?  鈹斺攢鈹€ python-bridge.ts    # Python 瀛愯繘绋嬬鐞?鈹?  鈹溾攢鈹€ src/
+鈹?  鈹?  鈹溾攢鈹€ App.tsx
+鈹?  鈹?  鈹溾攢鈹€ main.tsx            # React 鍏ュ彛
+鈹?  鈹?  鈹溾攢鈹€ components/
+鈹?  鈹?  鈹?  鈹溾攢鈹€ Chat/
+鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ ChatPanel.tsx        # 鑱婂ぉ闈㈡澘
+鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ MessageList.tsx      # 娑堟伅鍒楄〃
+鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ MessageBubble.tsx    # 鍗曟潯娑堟伅
+鈹?  鈹?  鈹?  鈹?  鈹斺攢鈹€ InputBox.tsx         # 杈撳叆妗?鈹?  鈹?  鈹?  鈹溾攢鈹€ TaskPanel/
+鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ TaskPanel.tsx        # 浠诲姟闈㈡澘
+鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ StepCard.tsx         # 姝ラ鍗＄墖
+鈹?  鈹?  鈹?  鈹?  鈹斺攢鈹€ ExecutionLog.tsx     # 鎵ц鏃ュ織
+鈹?  鈹?  鈹?  鈹溾攢鈹€ Dashboard/
+鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ Dashboard.tsx        # 浠〃鏉?鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ TokenChart.tsx       # Token 鐢ㄩ噺鍥?鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ CostChart.tsx        # 鎴愭湰鍥?鈹?  鈹?  鈹?  鈹?  鈹斺攢鈹€ SuccessRate.tsx      # 鎴愬姛鐜?鈹?  鈹?  鈹?  鈹溾攢鈹€ Settings/
+鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ SettingsPanel.tsx    # 璁剧疆闈㈡澘
+鈹?  鈹?  鈹?  鈹?  鈹溾攢鈹€ ModelConfig.tsx      # 妯″瀷閰嶇疆
+鈹?  鈹?  鈹?  鈹?  鈹斺攢鈹€ PluginManager.tsx    # 鎻掍欢绠＄悊
+鈹?  鈹?  鈹?  鈹斺攢鈹€ Layout/
+鈹?  鈹?  鈹?      鈹溾攢鈹€ Sidebar.tsx          # 渚ц竟鏍?鈹?  鈹?  鈹?      鈹斺攢鈹€ TopBar.tsx           # 椤舵爮
+鈹?  鈹?  鈹溾攢鈹€ hooks/
+鈹?  鈹?  鈹?  鈹溾攢鈹€ useChat.ts              # 鑱婂ぉ閫昏緫
+鈹?  鈹?  鈹?  鈹溾攢鈹€ useTask.ts              # 浠诲姟閫昏緫
+鈹?  鈹?  鈹?  鈹斺攢鈹€ useDashboard.ts         # 浠〃鏉块€昏緫
+鈹?  鈹?  鈹溾攢鈹€ services/
+鈹?  鈹?  鈹?  鈹斺攢鈹€ python-bridge.ts        # 鍓嶇璋?Python 鐨勫皝瑁?鈹?  鈹?  鈹溾攢鈹€ types/
+鈹?  鈹?  鈹?  鈹斺攢鈹€ index.ts                # TypeScript 绫诲瀷瀹氫箟
+鈹?  鈹?  鈹斺攢鈹€ styles/
+鈹?  鈹?      鈹斺攢鈹€ globals.css
+鈹?  鈹溾攢鈹€ tailwind.config.js
+鈹?  鈹溾攢鈹€ tsconfig.json
+鈹?  鈹溾攢鈹€ vite.config.ts
+鈹?  鈹斺攢鈹€ electron-builder.yml
+鈹溾攢鈹€ backend/                    # Python 鍚庣
+鈹?  鈹溾攢鈹€ requirements.txt
+鈹?  鈹溾攢鈹€ main.py                 # FastAPI 鍏ュ彛
+鈹?  鈹溾攢鈹€ api/
+鈹?  鈹?  鈹溾攢鈹€ __init__.py
+鈹?  鈹?  鈹溾攢鈹€ chat.py             # 鑱婂ぉ API
+鈹?  鈹?  鈹溾攢鈹€ tasks.py            # 浠诲姟 API
+鈹?  鈹?  鈹溾攢鈹€ dashboard.py        # 浠〃鏉?API
+鈹?  鈹?  鈹溾攢鈹€ models.py           # 妯″瀷閰嶇疆 API
+鈹?  鈹?  鈹斺攢鈹€ plugins.py          # 鎻掍欢绠＄悊 API
+鈹?  鈹溾攢鈹€ core/
+鈹?  鈹?  鈹溾攢鈹€ __init__.py
+鈹?  鈹?  鈹溾攢鈹€ agent_engine.py     # Agent 鎵ц寮曟搸锛堥泦鎴?AutoAgentKit锛?鈹?  鈹?  鈹溾攢鈹€ chat_engine.py      # 鑱婂ぉ寮曟搸锛堝妯″瀷锛?鈹?  鈹?  鈹斺攢鈹€ mcp_bridge.py       # MCP 妗ユ帴
+鈹?  鈹溾攢鈹€ db/
+鈹?  鈹?  鈹溾攢鈹€ __init__.py
+鈹?  鈹?  鈹溾攢鈹€ database.py         # SQLite 鏁版嵁搴?鈹?  鈹?  鈹斺攢鈹€ models.py           # ORM 妯″瀷
+鈹?  鈹斺攢鈹€ config/
+鈹?      鈹溾攢鈹€ __init__.py
+鈹?      鈹斺攢鈹€ settings.py         # 閰嶇疆绠＄悊
+鈹斺攢鈹€ shared/
+    鈹斺攢鈹€ types.py                # 鍓嶅悗绔叡浜被鍨?```
 
 ---
 
-## Day 1 — 项目脚手架搭建
+## Day 1 鈥?椤圭洰鑴氭墜鏋舵惌寤?
+### 1.1 鍒涘缓 Electron + React + Vite 椤圭洰
 
-### 1.1 创建 Electron + React + Vite 项目
+**鍋氫粈涔堬細**
+1. 鐢?`npm create vite@latest desktop -- --template react-ts` 鍒濆鍖?React 椤圭洰
+2. 瀹夎 Electron 鍜?electron-builder
+3. 瀹夎 Vite Electron 鎻掍欢锛坄vite-plugin-electron`锛?4. 閰嶇疆 `vite.config.ts` 鏀寔 Electron
+5. 鍒涘缓 `electron/main.ts` 鍩虹绐楀彛
+6. 鍒涘缓 `electron/preload.ts` IPC 妗ユ帴
 
-**做什么：**
-1. 用 `npm create vite@latest desktop -- --template react-ts` 初始化 React 项目
-2. 安装 Electron 和 electron-builder
-3. 安装 Vite Electron 插件（`vite-plugin-electron`）
-4. 配置 `vite.config.ts` 支持 Electron
-5. 创建 `electron/main.ts` 基础窗口
-6. 创建 `electron/preload.ts` IPC 桥接
+**鍏抽敭鏂囦欢锛?*
+- `electron/main.ts` 鈥?鍒涘缓 BrowserWindow锛屽姞杞?Vite dev server 鎴栨墦鍖呭悗鐨勬枃浠?- `electron/preload.ts` 鈥?鏆撮湶 `window.electronAPI` 缁欐覆鏌撹繘绋?- `vite.config.ts` 鈥?闆嗘垚 vite-plugin-electron
 
-**关键文件：**
-- `electron/main.ts` — 创建 BrowserWindow，加载 Vite dev server 或打包后的文件
-- `electron/preload.ts` — 暴露 `window.electronAPI` 给渲染进程
-- `vite.config.ts` — 集成 vite-plugin-electron
+**楠岃瘉锛?* `npm run dev` 鑳藉脊鍑?Electron 绐楀彛锛屾樉绀?React 椤甸潰
 
-**验证：** `npm run dev` 能弹出 Electron 窗口，显示 React 页面
+**鎶€鏈鐐癸細**
+- Electron 涓昏繘绋嬬敤 `contextIsolation: true` + `nodeIntegration: false`锛堝畨鍏級
+- preload 鐢?`contextBridge.exposeInMainWorld` 鏆撮湶 API
+- 寮€鍙戞ā寮忎富杩涚▼鍔犺浇 `http://localhost:5173`锛岀敓浜фā寮忓姞杞?`file://` 鍗忚
 
-**技术要点：**
-- Electron 主进程用 `contextIsolation: true` + `nodeIntegration: false`（安全）
-- preload 用 `contextBridge.exposeInMainWorld` 暴露 API
-- 开发模式主进程加载 `http://localhost:5173`，生产模式加载 `file://` 协议
+### 1.2 鍒涘缓 Python 鍚庣 FastAPI 椤圭洰
 
-### 1.2 创建 Python 后端 FastAPI 项目
-
-**做什么：**
-1. 创建 `backend/` 目录结构
-2. 写 `requirements.txt`（fastapi, uvicorn, auto-agent-kit, httpx, sqlite3 内置）
-3. 写 `backend/main.py` — FastAPI 应用入口
-4. 写 `backend/config/settings.py` — 配置管理（API Keys 等）
-5. 写 `backend/db/database.py` — SQLite 初始化
-
-**关键文件：**
+**鍋氫粈涔堬細**
+1. 鍒涘缓 `backend/` 鐩綍缁撴瀯
+2. 鍐?`requirements.txt`锛坒astapi, uvicorn, auto-agent-kit, httpx, sqlite3 鍐呯疆锛?3. 鍐?`backend/main.py` 鈥?FastAPI 搴旂敤鍏ュ彛
+4. 鍐?`backend/config/settings.py` 鈥?閰嶇疆绠＄悊锛圓PI Keys 绛夛級
+5. 鍐?`backend/db/database.py` 鈥?SQLite 鍒濆鍖?
+**鍏抽敭鏂囦欢锛?*
 - `backend/requirements.txt`
-- `backend/main.py` — `FastAPI()` 实例 + CORS 中间件 + 路由注册
-- `backend/config/settings.py` — 从环境变量/配置文件读取 API Keys
-- `backend/db/database.py` — SQLite 建表（conversations, messages, tasks, metrics）
+- `backend/main.py` 鈥?`FastAPI()` 瀹炰緥 + CORS 涓棿浠?+ 璺敱娉ㄥ唽
+- `backend/config/settings.py` 鈥?浠庣幆澧冨彉閲?閰嶇疆鏂囦欢璇诲彇 API Keys
+- `backend/db/database.py` 鈥?SQLite 寤鸿〃锛坈onversations, messages, tasks, metrics锛?
+**楠岃瘉锛?* `uvicorn backend.main:app --reload` 鑳藉惎鍔紝璁块棶 `http://localhost:8000/docs` 鐪嬪埌 Swagger
 
-**验证：** `uvicorn backend.main:app --reload` 能启动，访问 `http://localhost:8000/docs` 看到 Swagger
+**鎶€鏈鐐癸細**
+- CORS 鍏佽 Electron 鐨?`file://` 鍜?`http://localhost:5173`
+- SQLite 鏂囦欢瀛樺湪 `~/.auto-agent-kit/` 鐩綍
+- API Keys 瀛樺湪鐜鍙橀噺鎴栧姞瀵嗛厤缃枃浠讹紝涓嶇‖缂栫爜
 
-**技术要点：**
-- CORS 允许 Electron 的 `file://` 和 `http://localhost:5173`
-- SQLite 文件存在 `~/.auto-agent-kit/` 目录
-- API Keys 存在环境变量或加密配置文件，不硬编码
+### 1.3 Electron 涓昏繘绋?鈫?Python 瀛愯繘绋嬫ˉ鎺?
+**鍋氫粈涔堬細**
+1. 鍐?`electron/python-bridge.ts` 鈥?绠＄悊 Python 瀛愯繘绋嬬敓鍛藉懆鏈?2. 涓昏繘绋嬪惎鍔ㄦ椂鑷姩鍚姩 Python 鍚庣
+3. 涓昏繘绋嬪叧闂椂鑷姩鍏抽棴 Python 鍚庣
+4. 鏆撮湶 IPC 閫氶亾璁╂覆鏌撹繘绋嬭皟 Python API
 
-### 1.3 Electron 主进程 → Python 子进程桥接
-
-**做什么：**
-1. 写 `electron/python-bridge.ts` — 管理 Python 子进程生命周期
-2. 主进程启动时自动启动 Python 后端
-3. 主进程关闭时自动关闭 Python 后端
-4. 暴露 IPC 通道让渲染进程调 Python API
-
-**关键文件：**
-- `electron/python-bridge.ts` — `spawn('python', ['-m', 'uvicorn', 'backend.main:app'])`
-- `electron/main.ts` — 在 `app.on('ready')` 时启动 Python，`app.on('will-quit')` 时关闭
-
-**验证：** Electron 启动后，渲染进程能通过 IPC 调 Python API 并拿到返回
-
-**技术要点：**
-- 用 `child_process.spawn` 启动 Python，不是 `exec`（需要流式输出）
-- 监听 Python 进程的 stdout/stderr 日志
-- Python 进程崩溃时自动重启（最多 3 次）
-- 端口冲突检测（如果 8000 被占用，自动找空闲端口）
+**鍏抽敭鏂囦欢锛?*
+- `electron/python-bridge.ts` 鈥?`spawn('python', ['-m', 'uvicorn', 'backend.main:app'])`
+- `electron/main.ts` 鈥?鍦?`app.on('ready')` 鏃跺惎鍔?Python锛宍app.on('will-quit')` 鏃跺叧闂?
+**楠岃瘉锛?* Electron 鍚姩鍚庯紝娓叉煋杩涚▼鑳介€氳繃 IPC 璋?Python API 骞舵嬁鍒拌繑鍥?
+**鎶€鏈鐐癸細**
+- 鐢?`child_process.spawn` 鍚姩 Python锛屼笉鏄?`exec`锛堥渶瑕佹祦寮忚緭鍑猴級
+- 鐩戝惉 Python 杩涚▼鐨?stdout/stderr 鏃ュ織
+- Python 杩涚▼宕╂簝鏃惰嚜鍔ㄩ噸鍚紙鏈€澶?3 娆★級
+- 绔彛鍐茬獊妫€娴嬶紙濡傛灉 8000 琚崰鐢紝鑷姩鎵剧┖闂茬鍙ｏ級
 
 ---
 
-## Day 2 — 多模型聊天界面
+## Day 2 鈥?澶氭ā鍨嬭亰澶╃晫闈?
+### 2.1 鍓嶇鑱婂ぉ缁勪欢
 
-### 2.1 前端聊天组件
+**鍋氫粈涔堬細**
+1. 鍐?`ChatPanel.tsx` 鈥?鑱婂ぉ涓婚潰鏉匡紙娑堟伅鍒楄〃 + 杈撳叆妗?+ 妯″瀷閫夋嫨鍣級
+2. 鍐?`MessageList.tsx` 鈥?铏氭嫙婊氬姩娑堟伅鍒楄〃
+3. 鍐?`MessageBubble.tsx` 鈥?鍗曟潯娑堟伅娓叉煋锛圡arkdown + 浠ｇ爜楂樹寒锛?4. 鍐?`InputBox.tsx` 鈥?杈撳叆妗嗭紙鏀寔 Enter 鍙戦€?+ Shift+Enter 鎹㈣锛?5. 鍐?`useChat.ts` 鈥?鑱婂ぉ鐘舵€佺鐞嗭紙娑堟伅鍒楄〃銆佸彂閫併€佹祦寮忔帴鏀讹級
 
-**做什么：**
-1. 写 `ChatPanel.tsx` — 聊天主面板（消息列表 + 输入框 + 模型选择器）
-2. 写 `MessageList.tsx` — 虚拟滚动消息列表
-3. 写 `MessageBubble.tsx` — 单条消息渲染（Markdown + 代码高亮）
-4. 写 `InputBox.tsx` — 输入框（支持 Enter 发送 + Shift+Enter 换行）
-5. 写 `useChat.ts` — 聊天状态管理（消息列表、发送、流式接收）
-
-**关键文件：**
+**鍏抽敭鏂囦欢锛?*
 - `src/components/Chat/ChatPanel.tsx`
 - `src/components/Chat/MessageList.tsx`
 - `src/components/Chat/MessageBubble.tsx`
 - `src/components/Chat/InputBox.tsx`
 - `src/hooks/useChat.ts`
 
-**验证：** 能打字发送消息，消息显示在列表中，支持 Markdown 渲染
+**楠岃瘉锛?* 鑳芥墦瀛楀彂閫佹秷鎭紝娑堟伅鏄剧ず鍦ㄥ垪琛ㄤ腑锛屾敮鎸?Markdown 娓叉煋
 
-**技术要点：**
-- 用 `react-markdown` + `react-syntax-highlighter` 渲染 Markdown
-- 消息列表用 `useRef` + `scrollIntoView` 自动滚动到底部
-- 流式响应用 EventSource 或 fetch + ReadableStream
-- 模型选择器显示可用模型列表（从后端获取）
+**鎶€鏈鐐癸細**
+- 鐢?`react-markdown` + `react-syntax-highlighter` 娓叉煋 Markdown
+- 娑堟伅鍒楄〃鐢?`useRef` + `scrollIntoView` 鑷姩婊氬姩鍒板簳閮?- 娴佸紡鍝嶅簲鐢?EventSource 鎴?fetch + ReadableStream
+- 妯″瀷閫夋嫨鍣ㄦ樉绀哄彲鐢ㄦā鍨嬪垪琛紙浠庡悗绔幏鍙栵級
 
-### 2.2 后端聊天 API
+### 2.2 鍚庣鑱婂ぉ API
 
-**做什么：**
-1. 写 `backend/core/chat_engine.py` — 多模型聊天引擎
-2. 支持 OpenAI 兼容 API（OpenAI / Claude / DeepSeek / 硅基流动）
-3. 支持流式输出（SSE）
-4. 写 `backend/api/chat.py` — 聊天路由
+**鍋氫粈涔堬細**
+1. 鍐?`backend/core/chat_engine.py` 鈥?澶氭ā鍨嬭亰澶╁紩鎿?2. 鏀寔 OpenAI 鍏煎 API锛圤penAI / Claude / DeepSeek / 纭呭熀娴佸姩锛?3. 鏀寔娴佸紡杈撳嚭锛圫SE锛?4. 鍐?`backend/api/chat.py` 鈥?鑱婂ぉ璺敱
 
-**关键文件：**
-- `backend/core/chat_engine.py` — `ChatEngine` 类，管理多模型客户端
-- `backend/api/chat.py` — `POST /api/chat/completions`（流式 SSE）
+**鍏抽敭鏂囦欢锛?*
+- `backend/core/chat_engine.py` 鈥?`ChatEngine` 绫伙紝绠＄悊澶氭ā鍨嬪鎴风
+- `backend/api/chat.py` 鈥?`POST /api/chat/completions`锛堟祦寮?SSE锛?
+**楠岃瘉锛?* 鐢?curl 娴嬭瘯 `POST /api/chat/completions` 鑳借繑鍥炴祦寮忓搷搴?
+**鎶€鏈鐐癸細**
+- 缁熶竴 OpenAI 鍏煎鎺ュ彛锛坄openai` Python 鍖呮敮鎸佸 provider锛?- SSE 鏍煎紡锛歚data: {"content": "..."}\n\n`
+- 妯″瀷閰嶇疆瀛樺湪 SQLite 涓紝鏀寔杩愯鏃跺鍒犳敼
+- 鏀寔 system prompt 閰嶇疆
 
-**验证：** 用 curl 测试 `POST /api/chat/completions` 能返回流式响应
+### 2.3 瀵硅瘽鍘嗗彶瀛樺偍
 
-**技术要点：**
-- 统一 OpenAI 兼容接口（`openai` Python 包支持多 provider）
-- SSE 格式：`data: {"content": "..."}\n\n`
-- 模型配置存在 SQLite 中，支持运行时增删改
-- 支持 system prompt 配置
+**鍋氫粈涔堬細**
+1. SQLite 寤鸿〃 `conversations`锛坕d, title, model, created_at, updated_at锛?2. SQLite 寤鸿〃 `messages`锛坕d, conversation_id, role, content, tokens, created_at锛?3. 鍐?CRUD API锛歚GET /api/conversations`銆乣POST /api/conversations`銆乣DELETE /api/conversations/:id`
+4. 鍐欐秷鎭?API锛歚GET /api/conversations/:id/messages`銆乣POST /api/conversations/:id/messages`
 
-### 2.3 对话历史存储
+**鍏抽敭鏂囦欢锛?*
+- `backend/db/database.py` 鈥?琛ㄥ畾涔?- `backend/api/chat.py` 鈥?瀵硅瘽 CRUD 璺敱
 
-**做什么：**
-1. SQLite 建表 `conversations`（id, title, model, created_at, updated_at）
-2. SQLite 建表 `messages`（id, conversation_id, role, content, tokens, created_at）
-3. 写 CRUD API：`GET /api/conversations`、`POST /api/conversations`、`DELETE /api/conversations/:id`
-4. 写消息 API：`GET /api/conversations/:id/messages`、`POST /api/conversations/:id/messages`
-
-**关键文件：**
-- `backend/db/database.py` — 表定义
-- `backend/api/chat.py` — 对话 CRUD 路由
-
-**验证：** 创建对话 → 发消息 → 关闭应用 → 重新打开 → 对话还在
+**楠岃瘉锛?* 鍒涘缓瀵硅瘽 鈫?鍙戞秷鎭?鈫?鍏抽棴搴旂敤 鈫?閲嶆柊鎵撳紑 鈫?瀵硅瘽杩樺湪
 
 ---
 
-## Day 3 — Python 后端集成 AutoAgentKit
+## Day 3 鈥?Python 鍚庣闆嗘垚 AutoAgentKit
 
-### 3.1 Agent 执行引擎
+### 3.1 Agent 鎵ц寮曟搸
 
-**做什么：**
-1. 写 `backend/core/agent_engine.py` — Agent 执行引擎
-2. 集成 PlanMode：接收用户目标 → 自动分解步骤 → 逐步执行
-3. 集成 ToolRouter：注册内置工具（搜索、计算、文件操作等）
-4. 集成 ErrorReflection：工具失败自动分类 + 恢复
-5. 集成 TaskLock：复杂任务防并发
+**鍋氫粈涔堬細**
+1. 鍐?`backend/core/agent_engine.py` 鈥?Agent 鎵ц寮曟搸
+2. 闆嗘垚 PlanMode锛氭帴鏀剁敤鎴风洰鏍?鈫?鑷姩鍒嗚В姝ラ 鈫?閫愭鎵ц
+3. 闆嗘垚 ToolRouter锛氭敞鍐屽唴缃伐鍏凤紙鎼滅储銆佽绠椼€佹枃浠舵搷浣滅瓑锛?4. 闆嗘垚 ErrorReflection锛氬伐鍏峰け璐ヨ嚜鍔ㄥ垎绫?+ 鎭㈠
+5. 闆嗘垚 TaskLock锛氬鏉備换鍔￠槻骞跺彂
 
-**关键文件：**
-- `backend/core/agent_engine.py` — `AgentEngine` 类
-
-**核心代码逻辑：**
+**鍏抽敭鏂囦欢锛?*
+- `backend/core/agent_engine.py` 鈥?`AgentEngine` 绫?
+**鏍稿績浠ｇ爜閫昏緫锛?*
 ```python
 from auto_agent_kit import PlanMode, ToolRouter, ErrorReflection, TaskLock
 
@@ -249,14 +204,14 @@ class AgentEngine:
         self._register_default_tools()
     
     def _register_default_tools(self):
-        self.tool_router.register("web_search", "搜索互联网", ToolPhase.EXPLORE)
-        self.tool_router.register("web_fetch", "获取网页内容", ToolPhase.EXPLORE)
-        self.tool_router.register("python_exec", "执行 Python 代码", ToolPhase.EXECUTE)
-        self.tool_router.register("file_read", "读取文件", ToolPhase.INIT)
-        self.tool_router.register("file_write", "写入文件", ToolPhase.EXECUTE)
+        self.tool_router.register("web_search", "鎼滅储浜掕仈缃?, ToolPhase.EXPLORE)
+        self.tool_router.register("web_fetch", "鑾峰彇缃戦〉鍐呭", ToolPhase.EXPLORE)
+        self.tool_router.register("python_exec", "鎵ц Python 浠ｇ爜", ToolPhase.EXECUTE)
+        self.tool_router.register("file_read", "璇诲彇鏂囦欢", ToolPhase.INIT)
+        self.tool_router.register("file_write", "鍐欏叆鏂囦欢", ToolPhase.EXECUTE)
     
     async def execute_goal(self, goal: str, on_step_update=None):
-        """执行用户目标"""
+        """鎵ц鐢ㄦ埛鐩爣"""
         with self.task_lock(goal):
             plan = self.plan_mode.create_plan(goal)
             for step in plan.steps:
@@ -271,139 +226,114 @@ class AgentEngine:
                         raise
 ```
 
-**验证：** 输入一个目标（如"搜索今天AI新闻并总结"），引擎能自动分解步骤并执行
+**楠岃瘉锛?* 杈撳叆涓€涓洰鏍囷紙濡?鎼滅储浠婂ぉAI鏂伴椈骞舵€荤粨"锛夛紝寮曟搸鑳借嚜鍔ㄥ垎瑙ｆ楠ゅ苟鎵ц
 
-### 3.2 Agent 任务 API
+### 3.2 Agent 浠诲姟 API
 
-**做什么：**
-1. 写 `backend/api/tasks.py` — 任务管理路由
-2. `POST /api/tasks` — 创建任务（接收目标描述）
-3. `GET /api/tasks/:id` — 获取任务状态和步骤详情
-4. `GET /api/tasks/:id/steps` — 获取步骤列表（SSE 流式更新）
-5. `GET /api/tasks` — 任务历史列表
-6. `DELETE /api/tasks/:id` — 删除任务
+**鍋氫粈涔堬細**
+1. 鍐?`backend/api/tasks.py` 鈥?浠诲姟绠＄悊璺敱
+2. `POST /api/tasks` 鈥?鍒涘缓浠诲姟锛堟帴鏀剁洰鏍囨弿杩帮級
+3. `GET /api/tasks/:id` 鈥?鑾峰彇浠诲姟鐘舵€佸拰姝ラ璇︽儏
+4. `GET /api/tasks/:id/steps` 鈥?鑾峰彇姝ラ鍒楄〃锛圫SE 娴佸紡鏇存柊锛?5. `GET /api/tasks` 鈥?浠诲姟鍘嗗彶鍒楄〃
+6. `DELETE /api/tasks/:id` 鈥?鍒犻櫎浠诲姟
 
-**关键文件：**
+**鍏抽敭鏂囦欢锛?*
 - `backend/api/tasks.py`
 
-**验证：** `POST /api/tasks {"goal": "..."}` → 返回任务 ID → `GET /api/tasks/:id` 能看到步骤逐步完成
+**楠岃瘉锛?* `POST /api/tasks {"goal": "..."}` 鈫?杩斿洖浠诲姟 ID 鈫?`GET /api/tasks/:id` 鑳界湅鍒版楠ら€愭瀹屾垚
 
-### 3.3 内置工具实现
+### 3.3 鍐呯疆宸ュ叿瀹炵幇
 
-**做什么：**
-1. 实现 `web_search` 工具（调用 web_search API）
-2. 实现 `web_fetch` 工具（调用 web_fetch API）
-3. 实现 `python_exec` 工具（安全沙箱执行 Python）
-4. 实现 `file_read` / `file_write` 工具（工作区文件操作）
-5. 实现 `calculator` 工具（数学计算）
+**鍋氫粈涔堬細**
+1. 瀹炵幇 `web_search` 宸ュ叿锛堣皟鐢?web_search API锛?2. 瀹炵幇 `web_fetch` 宸ュ叿锛堣皟鐢?web_fetch API锛?3. 瀹炵幇 `python_exec` 宸ュ叿锛堝畨鍏ㄦ矙绠辨墽琛?Python锛?4. 瀹炵幇 `file_read` / `file_write` 宸ュ叿锛堝伐浣滃尯鏂囦欢鎿嶄綔锛?5. 瀹炵幇 `calculator` 宸ュ叿锛堟暟瀛﹁绠楋級
 
-**关键文件：**
-- `backend/core/tools/` 目录下的工具实现
+**鍏抽敭鏂囦欢锛?*
+- `backend/core/tools/` 鐩綍涓嬬殑宸ュ叿瀹炵幇
 
-**验证：** Agent 引擎能调用这些工具并拿到正确结果
+**楠岃瘉锛?* Agent 寮曟搸鑳借皟鐢ㄨ繖浜涘伐鍏峰苟鎷垮埌姝ｇ‘缁撴灉
 
 ---
 
-## Day 4 — 任务面板可视化
+## Day 4 鈥?浠诲姟闈㈡澘鍙鍖?
+### 4.1 鍓嶇浠诲姟闈㈡澘缁勪欢
 
-### 4.1 前端任务面板组件
-
-**做什么：**
-1. 写 `TaskPanel.tsx` — 任务主面板（任务列表 + 当前任务详情）
-2. 写 `StepCard.tsx` — 步骤卡片（状态图标 + 描述 + 耗时 + 结果）
-3. 写 `ExecutionLog.tsx` — 执行日志（实时滚动日志）
-4. 写 `useTask.ts` — 任务状态管理
-
-**关键文件：**
+**鍋氫粈涔堬細**
+1. 鍐?`TaskPanel.tsx` 鈥?浠诲姟涓婚潰鏉匡紙浠诲姟鍒楄〃 + 褰撳墠浠诲姟璇︽儏锛?2. 鍐?`StepCard.tsx` 鈥?姝ラ鍗＄墖锛堢姸鎬佸浘鏍?+ 鎻忚堪 + 鑰楁椂 + 缁撴灉锛?3. 鍐?`ExecutionLog.tsx` 鈥?鎵ц鏃ュ織锛堝疄鏃舵粴鍔ㄦ棩蹇楋級
+4. 鍐?`useTask.ts` 鈥?浠诲姟鐘舵€佺鐞?
+**鍏抽敭鏂囦欢锛?*
 - `src/components/TaskPanel/TaskPanel.tsx`
 - `src/components/TaskPanel/StepCard.tsx`
 - `src/components/TaskPanel/ExecutionLog.tsx`
 - `src/hooks/useTask.ts`
 
-**验证：** 提交任务 → 面板显示步骤列表 → 步骤状态实时更新（pending → in_progress → completed）
+**楠岃瘉锛?* 鎻愪氦浠诲姟 鈫?闈㈡澘鏄剧ず姝ラ鍒楄〃 鈫?姝ラ鐘舵€佸疄鏃舵洿鏂帮紙pending 鈫?in_progress 鈫?completed锛?
+**鎶€鏈鐐癸細**
+- 姝ラ鐘舵€佺敤棰滆壊鍖哄垎锛氿煙?pending / 馃數 in_progress / 鉁?completed / 鉂?failed / 鈴笍 skipped
+- 姝ラ杩涘害鏉℃樉绀烘暣浣撳畬鎴愬害
+- 鎵ц鏃ュ織鐢?`useRef` 鑷姩婊氬姩鍒板簳閮?- 鏀寔灞曞紑/鎶樺彔姝ラ璇︽儏
 
-**技术要点：**
-- 步骤状态用颜色区分：🟡 pending / 🔵 in_progress / ✅ completed / ❌ failed / ⏭️ skipped
-- 步骤进度条显示整体完成度
-- 执行日志用 `useRef` 自动滚动到底部
-- 支持展开/折叠步骤详情
+### 4.2 浠诲姟闈㈡澘甯冨眬
 
-### 4.2 任务面板布局
-
-**做什么：**
-1. 写 `Sidebar.tsx` — 侧边栏（对话列表 + 任务列表切换）
-2. 写 `TopBar.tsx` — 顶栏（模型选择 + 设置入口 + 状态指示）
-3. 主布局：左侧侧边栏 + 右侧主内容区（聊天/任务/Dashboard 切换）
-
-**关键文件：**
+**鍋氫粈涔堬細**
+1. 鍐?`Sidebar.tsx` 鈥?渚ц竟鏍忥紙瀵硅瘽鍒楄〃 + 浠诲姟鍒楄〃鍒囨崲锛?2. 鍐?`TopBar.tsx` 鈥?椤舵爮锛堟ā鍨嬮€夋嫨 + 璁剧疆鍏ュ彛 + 鐘舵€佹寚绀猴級
+3. 涓诲竷灞€锛氬乏渚т晶杈规爮 + 鍙充晶涓诲唴瀹瑰尯锛堣亰澶?浠诲姟/Dashboard 鍒囨崲锛?
+**鍏抽敭鏂囦欢锛?*
 - `src/components/Layout/Sidebar.tsx`
 - `src/components/Layout/TopBar.tsx`
-- `src/App.tsx` — 主布局
+- `src/App.tsx` 鈥?涓诲竷灞€
 
-**验证：** 布局完整，侧边栏切换聊天/任务/Dashboard 视图
+**楠岃瘉锛?* 甯冨眬瀹屾暣锛屼晶杈规爮鍒囨崲鑱婂ぉ/浠诲姟/Dashboard 瑙嗗浘
 
 ---
 
-## Day 5 — Dashboard 实时指标
+## Day 5 鈥?Dashboard 瀹炴椂鎸囨爣
 
-### 5.1 后端 Dashboard API
+### 5.1 鍚庣 Dashboard API
 
-**做什么：**
-1. 写 `backend/api/dashboard.py` — Dashboard 数据路由
-2. `GET /api/dashboard/metrics` — 聚合指标（总 Token、总成本、任务数、成功率）
-3. `GET /api/dashboard/token-usage` — Token 用量时间序列
-4. `GET /api/dashboard/cost-breakdown` — 成本按模型分解
-5. `GET /api/dashboard/recent-errors` — 最近错误列表
-
-**关键文件：**
+**鍋氫粈涔堬細**
+1. 鍐?`backend/api/dashboard.py` 鈥?Dashboard 鏁版嵁璺敱
+2. `GET /api/dashboard/metrics` 鈥?鑱氬悎鎸囨爣锛堟€?Token銆佹€绘垚鏈€佷换鍔℃暟銆佹垚鍔熺巼锛?3. `GET /api/dashboard/token-usage` 鈥?Token 鐢ㄩ噺鏃堕棿搴忓垪
+4. `GET /api/dashboard/cost-breakdown` 鈥?鎴愭湰鎸夋ā鍨嬪垎瑙?5. `GET /api/dashboard/recent-errors` 鈥?鏈€杩戦敊璇垪琛?
+**鍏抽敭鏂囦欢锛?*
 - `backend/api/dashboard.py`
-- `backend/core/metrics_collector.py` — 指标收集器
+- `backend/core/metrics_collector.py` 鈥?鎸囨爣鏀堕泦鍣?
+**鎶€鏈鐐癸細**
+- 鎸囨爣鏁版嵁浠?SQLite 鐨?metrics 琛ㄦ煡璇?- 鏃堕棿搴忓垪鏀寔鎸夊皬鏃?澶╄仛鍚?- 鎴愭湰鎸夋ā鍨?API 瀹氫环璁＄畻
 
-**技术要点：**
-- 指标数据从 SQLite 的 metrics 表查询
-- 时间序列支持按小时/天聚合
-- 成本按模型 API 定价计算
+### 5.2 鍓嶇 Dashboard 缁勪欢
 
-### 5.2 前端 Dashboard 组件
+**鍋氫粈涔堬細**
+1. 鍐?`Dashboard.tsx` 鈥?浠〃鏉夸富闈㈡澘锛堟瑙堝崱鐗?+ 鍥捐〃鍖哄煙锛?2. 鍐?`TokenChart.tsx` 鈥?Token 鐢ㄩ噺鎶樼嚎鍥撅紙Recharts锛?3. 鍐?`CostChart.tsx` 鈥?鎴愭湰鏌辩姸鍥撅紙鎸夋ā鍨嬪垎缁勶級
+4. 鍐?`SuccessRate.tsx` 鈥?浠诲姟鎴愬姛鐜囩幆褰㈠浘
+5. 鍐?`useDashboard.ts` 鈥?Dashboard 鏁版嵁绠＄悊
 
-**做什么：**
-1. 写 `Dashboard.tsx` — 仪表板主面板（概览卡片 + 图表区域）
-2. 写 `TokenChart.tsx` — Token 用量折线图（Recharts）
-3. 写 `CostChart.tsx` — 成本柱状图（按模型分组）
-4. 写 `SuccessRate.tsx` — 任务成功率环形图
-5. 写 `useDashboard.ts` — Dashboard 数据管理
-
-**关键文件：**
+**鍏抽敭鏂囦欢锛?*
 - `src/components/Dashboard/Dashboard.tsx`
 - `src/components/Dashboard/TokenChart.tsx`
 - `src/components/Dashboard/CostChart.tsx`
 - `src/components/Dashboard/SuccessRate.tsx`
 - `src/hooks/useDashboard.ts`
 
-**验证：** Dashboard 显示实时指标，图表有数据，刷新后数据更新
+**楠岃瘉锛?* Dashboard 鏄剧ず瀹炴椂鎸囨爣锛屽浘琛ㄦ湁鏁版嵁锛屽埛鏂板悗鏁版嵁鏇存柊
 
-**技术要点：**
-- 用 Recharts 库（已集成在 shadcn/ui 生态中）
-- 概览卡片显示：总 Token 用量、总成本、任务总数、成功率
-- 图表支持时间范围切换（24h / 7d / 30d）
-- 自动刷新（每 30 秒轮询）
+**鎶€鏈鐐癸細**
+- 鐢?Recharts 搴擄紙宸查泦鎴愬湪 shadcn/ui 鐢熸€佷腑锛?- 姒傝鍗＄墖鏄剧ず锛氭€?Token 鐢ㄩ噺銆佹€绘垚鏈€佷换鍔℃€绘暟銆佹垚鍔熺巼
+- 鍥捐〃鏀寔鏃堕棿鑼冨洿鍒囨崲锛?4h / 7d / 30d锛?- 鑷姩鍒锋柊锛堟瘡 30 绉掕疆璇級
 
 ---
 
-## Day 6 — MCP Server 集成 + 本地存储
+## Day 6 鈥?MCP Server 闆嗘垚 + 鏈湴瀛樺偍
 
-### 6.1 MCP Server 集成
+### 6.1 MCP Server 闆嗘垚
 
-**做什么：**
-1. 写 `backend/core/mcp_bridge.py` — MCP 桥接
-2. 启动 AutoAgentKit 的 MCPServer（port 8901）
-3. 注册 Agent 工具到 MCP Server
-4. 前端 MCP 工具管理界面（启用/禁用/配置）
-
-**关键文件：**
+**鍋氫粈涔堬細**
+1. 鍐?`backend/core/mcp_bridge.py` 鈥?MCP 妗ユ帴
+2. 鍚姩 AutoAgentKit 鐨?MCPServer锛坧ort 8901锛?3. 娉ㄥ唽 Agent 宸ュ叿鍒?MCP Server
+4. 鍓嶇 MCP 宸ュ叿绠＄悊鐣岄潰锛堝惎鐢?绂佺敤/閰嶇疆锛?
+**鍏抽敭鏂囦欢锛?*
 - `backend/core/mcp_bridge.py`
 
-**核心代码逻辑：**
+**鏍稿績浠ｇ爜閫昏緫锛?*
 ```python
 from auto_agent_kit import MCPServer
 
@@ -413,7 +343,7 @@ class MCPBridge:
         self.agent_engine = agent_engine
     
     async def start(self):
-        # 注册 Agent 工具到 MCP
+        # 娉ㄥ唽 Agent 宸ュ叿鍒?MCP
         for tool in self.agent_engine.tool_router.get_active_tools():
             self.server.register_tool(
                 name=tool.name,
@@ -426,156 +356,126 @@ class MCPBridge:
         await self.server.stop()
 ```
 
-**验证：** MCP Server 启动后，外部 MCP 客户端能发现和调用 Agent 工具
+**楠岃瘉锛?* MCP Server 鍚姩鍚庯紝澶栭儴 MCP 瀹㈡埛绔兘鍙戠幇鍜岃皟鐢?Agent 宸ュ叿
 
-### 6.2 本地存储完善
+### 6.2 鏈湴瀛樺偍瀹屽杽
 
-**做什么：**
-1. 完善 SQLite 数据库 schema
-2. 建表 `metrics`（id, name, value, timestamp, metadata）
-3. 建表 `plugins`（id, name, version, enabled, config）
-4. 建表 `settings`（key, value）
-5. 数据库迁移机制（版本管理）
+**鍋氫粈涔堬細**
+1. 瀹屽杽 SQLite 鏁版嵁搴?schema
+2. 寤鸿〃 `metrics`锛坕d, name, value, timestamp, metadata锛?3. 寤鸿〃 `plugins`锛坕d, name, version, enabled, config锛?4. 寤鸿〃 `settings`锛坘ey, value锛?5. 鏁版嵁搴撹縼绉绘満鍒讹紙鐗堟湰绠＄悊锛?
+**鍏抽敭鏂囦欢锛?*
+- `backend/db/database.py` 鈥?瀹屾暣 schema
+- `backend/db/migrations/` 鈥?杩佺Щ鑴氭湰
 
-**关键文件：**
-- `backend/db/database.py` — 完整 schema
-- `backend/db/migrations/` — 迁移脚本
+**楠岃瘉锛?* 鎵€鏈夋暟鎹寔涔呭寲锛岄噸鍚悗鏁版嵁涓嶄涪澶?
+### 6.3 鏁版嵁瀵煎嚭鍔熻兘
 
-**验证：** 所有数据持久化，重启后数据不丢失
+**鍋氫粈涔堬細**
+1. `GET /api/export/conversation/:id` 鈥?瀵煎嚭瀵硅瘽涓?Markdown
+2. `GET /api/export/task/:id` 鈥?瀵煎嚭浠诲姟鎶ュ憡涓?Markdown
+3. 鍓嶇瀵煎嚭鎸夐挳
 
-### 6.3 数据导出功能
-
-**做什么：**
-1. `GET /api/export/conversation/:id` — 导出对话为 Markdown
-2. `GET /api/export/task/:id` — 导出任务报告为 Markdown
-3. 前端导出按钮
-
-**验证：** 导出文件格式正确，可读
-
+**楠岃瘉锛?* 瀵煎嚭鏂囦欢鏍煎紡姝ｇ‘锛屽彲璇?
 ---
 
-## Day 7 — 打包测试 + 发布
+## Day 7 鈥?鎵撳寘娴嬭瘯 + 鍙戝竷
 
-### 7.1 打包配置
+### 7.1 鎵撳寘閰嶇疆
 
-**做什么：**
-1. 配置 `electron-builder.yml`
-2. Python 打包策略：用 PyInstaller 把 Python 后端打包成独立 exe
-3. Electron 打包时包含 Python exe
-4. 配置安装包图标、名称、版本号
+**鍋氫粈涔堬細**
+1. 閰嶇疆 `electron-builder.yml`
+2. Python 鎵撳寘绛栫暐锛氱敤 PyInstaller 鎶?Python 鍚庣鎵撳寘鎴愮嫭绔?exe
+3. Electron 鎵撳寘鏃跺寘鍚?Python exe
+4. 閰嶇疆瀹夎鍖呭浘鏍囥€佸悕绉般€佺増鏈彿
 
-**关键文件：**
+**鍏抽敭鏂囦欢锛?*
 - `electron-builder.yml`
 
-**技术要点：**
-- PyInstaller 打包 Python 后端为 `backend.exe`
-- Electron 打包时把 `backend.exe` 放到 `resources/` 目录
-- 主进程启动时从 `process.resourcesPath` 找 `backend.exe`
-- 支持 Windows 平台（尊上 Windows 环境）
+**鎶€鏈鐐癸細**
+- PyInstaller 鎵撳寘 Python 鍚庣涓?`backend.exe`
+- Electron 鎵撳寘鏃舵妸 `backend.exe` 鏀惧埌 `resources/` 鐩綍
+- 涓昏繘绋嬪惎鍔ㄦ椂浠?`process.resourcesPath` 鎵?`backend.exe`
+- 鏀寔 Windows 骞冲彴锛堝皧涓?Windows 鐜锛?
+### 7.2 瀹夎鍖呮瀯寤?
+**鍋氫粈涔堬細**
+1. 杩愯 `npm run build` 鏋勫缓鍓嶇
+2. 杩愯 `pyinstaller backend.spec` 鏋勫缓 Python exe
+3. 杩愯 `npx electron-builder` 鎵撳寘瀹夎鍖?4. 娴嬭瘯瀹夎鍖呭湪骞插噣鐜瀹夎鍜岃繍琛?
+**楠岃瘉锛?* 瀹夎鍖?< 200MB锛屽畨瑁呭悗鑳芥甯歌繍琛?
+### 7.3 MVP 鍙戝竷娓呭崟
 
-### 7.2 安装包构建
-
-**做什么：**
-1. 运行 `npm run build` 构建前端
-2. 运行 `pyinstaller backend.spec` 构建 Python exe
-3. 运行 `npx electron-builder` 打包安装包
-4. 测试安装包在干净环境安装和运行
-
-**验证：** 安装包 < 200MB，安装后能正常运行
-
-### 7.3 MVP 发布清单
-
-- [ ] 多模型聊天正常（OpenAI / Claude / DeepSeek / 硅基流动）
-- [ ] Agent 任务编排正常（创建 → 执行 → 完成）
-- [ ] Dashboard 指标显示正常
-- [ ] MCP Server 启动正常
-- [ ] 对话历史持久化
-- [ ] 任务历史持久化
-- [ ] 设置页面正常
-- [ ] 打包安装正常
-- [ ] 首次启动引导正常
+- [ ] 澶氭ā鍨嬭亰澶╂甯革紙OpenAI / Claude / DeepSeek / 纭呭熀娴佸姩锛?- [ ] Agent 浠诲姟缂栨帓姝ｅ父锛堝垱寤?鈫?鎵ц 鈫?瀹屾垚锛?- [ ] Dashboard 鎸囨爣鏄剧ず姝ｅ父
+- [ ] MCP Server 鍚姩姝ｅ父
+- [ ] 瀵硅瘽鍘嗗彶鎸佷箙鍖?- [ ] 浠诲姟鍘嗗彶鎸佷箙鍖?- [ ] 璁剧疆椤甸潰姝ｅ父
+- [ ] 鎵撳寘瀹夎姝ｅ父
+- [ ] 棣栨鍚姩寮曞姝ｅ父
 
 ---
 
-## 后续阶段（P1）
+## 鍚庣画闃舵锛圥1锛?
+### Day 8-9 鈥?寮傛浠诲姟 + 鎻掍欢绯荤粺
 
-### Day 8-9 — 异步任务 + 插件系统
+**寮傛浠诲姟锛?*
+1. 闆嗘垚 AsyncPlanMode
+2. 骞跺彂姝ラ鎵ц锛堟渶澶?3 涓苟鍙戯級
+3. 瓒呮椂鎺у埗锛堟瘡姝ラ鍙厤瓒呮椂鏃堕棿锛?4. 鍓嶇鏄剧ず骞跺彂姝ラ鐘舵€?
+**鎻掍欢绯荤粺锛?*
+1. 闆嗘垚 PluginManager
+2. 鎻掍欢鍙戠幇鏈哄埗锛堟壂鎻?`plugins/` 鐩綍锛?3. 鎻掍欢绠＄悊鐣岄潰锛堝畨瑁?鍚敤/绂佺敤/鍗歌浇锛?4. 绀轰緥鎻掍欢锛歀oggingPlugin銆丮etricsPlugin
+5. 鎻掍欢 API 鏂囨。
 
-**异步任务：**
-1. 集成 AsyncPlanMode
-2. 并发步骤执行（最多 3 个并发）
-3. 超时控制（每步骤可配超时时间）
-4. 前端显示并发步骤状态
+### Day 10 鈥?涓婁笅鏂囧帇缂?+ 鏉冮檺鎺у埗
 
-**插件系统：**
-1. 集成 PluginManager
-2. 插件发现机制（扫描 `plugins/` 目录）
-3. 插件管理界面（安装/启用/禁用/卸载）
-4. 示例插件：LoggingPlugin、MetricsPlugin
-5. 插件 API 文档
+**涓婁笅鏂囧帇缂╋細**
+1. 闆嗘垚 ContextCompressor
+2. 闀垮璇濊嚜鍔ㄥ帇缂╋紙> 4000 tokens 瑙﹀彂锛?3. 鎸囦护閲嶆敞鍏ワ紙鍘嬬缉鍚庤嚜鍔ㄦ敞鍏ュ叧閿寚浠わ級
+4. 鍓嶇鏄剧ず鍘嬬缉鐘舵€?
+**鏉冮檺鎺у埗锛?*
+1. 闆嗘垚 AccessControl
+2. 4 绾ф潈闄愮瓥鐣ワ紙SAFE / NORMAL / SENSITIVE / DANGEROUS锛?3. 鏁忔劅鎿嶄綔瀹℃壒寮圭獥
+4. 鎿嶄綔鏃ュ織
 
-### Day 10 — 上下文压缩 + 权限控制
+### Day 11 鈥?閿欒鎭㈠ + 浠诲姟閿?
+**閿欒鎭㈠锛?*
+1. 闆嗘垚 ErrorReflection
+2. 20+ 閿欒绫诲瀷鑷姩鍒嗙被
+3. 绮剧‘鎭㈠绛栫暐锛堥噸璇?闄嶇骇/鍒囨崲妯″瀷/鏀惧純锛?4. 鍓嶇鏄剧ず閿欒鎭㈠杩囩▼
 
-**上下文压缩：**
-1. 集成 ContextCompressor
-2. 长对话自动压缩（> 4000 tokens 触发）
-3. 指令重注入（压缩后自动注入关键指令）
-4. 前端显示压缩状态
-
-**权限控制：**
-1. 集成 AccessControl
-2. 4 级权限策略（SAFE / NORMAL / SENSITIVE / DANGEROUS）
-3. 敏感操作审批弹窗
-4. 操作日志
-
-### Day 11 — 错误恢复 + 任务锁
-
-**错误恢复：**
-1. 集成 ErrorReflection
-2. 20+ 错误类型自动分类
-3. 精确恢复策略（重试/降级/切换模型/放弃）
-4. 前端显示错误恢复过程
-
-**任务锁：**
-1. 集成 TaskLock
-2. 复杂任务防并发
-3. 5 分钟自动过期
-4. 锁状态显示
-
+**浠诲姟閿侊細**
+1. 闆嗘垚 TaskLock
+2. 澶嶆潅浠诲姟闃插苟鍙?3. 5 鍒嗛挓鑷姩杩囨湡
+4. 閿佺姸鎬佹樉绀?
 ---
 
-## 技术难点与风险
+## 鎶€鏈毦鐐逛笌椋庨櫓
 
-| 风险 | 等级 | 应对方案 |
+| 椋庨櫓 | 绛夌骇 | 搴斿鏂规 |
 |------|------|---------|
-| Python 子进程崩溃 | 中 | 自动重启（最多 3 次）+ 日志告警 |
-| API Key 安全 | 高 | 加密存储 + 系统密钥链 |
-| 流式响应中断 | 中 | 自动重连 + 断点续传 |
-| 大模型 Token 溢出 | 中 | ContextCompressor 自动压缩 |
-| 打包体积过大 | 低 | 先用 Python 解释器，后期 PyInstaller 优化 |
-| 跨平台兼容 | 低 | 先只做 Windows，后期 macOS/Linux |
+| Python 瀛愯繘绋嬪穿婧?| 涓?| 鑷姩閲嶅惎锛堟渶澶?3 娆★級+ 鏃ュ織鍛婅 |
+| API Key 瀹夊叏 | 楂?| 鍔犲瘑瀛樺偍 + 绯荤粺瀵嗛挜閾?|
+| 娴佸紡鍝嶅簲涓柇 | 涓?| 鑷姩閲嶈繛 + 鏂偣缁紶 |
+| 澶фā鍨?Token 婧㈠嚭 | 涓?| ContextCompressor 鑷姩鍘嬬缉 |
+| 鎵撳寘浣撶Н杩囧ぇ | 浣?| 鍏堢敤 Python 瑙ｉ噴鍣紝鍚庢湡 PyInstaller 浼樺寲 |
+| 璺ㄥ钩鍙板吋瀹?| 浣?| 鍏堝彧鍋?Windows锛屽悗鏈?macOS/Linux |
 
 ---
 
-## 每日开发节奏
-
+## 姣忔棩寮€鍙戣妭濂?
 ```
-09:00-10:00 — 回顾昨天 + 计划今天
-10:00-12:00 — 核心功能编码
-12:00-13:00 — 休息
-13:00-15:00 — 核心功能编码
-15:00-16:00 — 测试 + Bug 修复
-16:00-17:00 — 文档 + 提交
-17:00-17:30 — 复盘 + 明日计划
+09:00-10:00 鈥?鍥為【鏄ㄥぉ + 璁″垝浠婂ぉ
+10:00-12:00 鈥?鏍稿績鍔熻兘缂栫爜
+12:00-13:00 鈥?浼戞伅
+13:00-15:00 鈥?鏍稿績鍔熻兘缂栫爜
+15:00-16:00 鈥?娴嬭瘯 + Bug 淇
+16:00-17:00 鈥?鏂囨。 + 鎻愪氦
+17:00-17:30 鈥?澶嶇洏 + 鏄庢棩璁″垝
 ```
 
 ---
 
-## 验证标准
+## 楠岃瘉鏍囧噯
 
-每个功能完成后，必须通过以下验证才能算完成：
-1. **功能验证** — 功能按预期工作
-2. **错误处理** — 输入异常时不会崩溃
-3. **持久化** — 数据重启后不丢失
-4. **性能** — 操作响应 < 2 秒
-5. **可测试** — 有测试用例或手动测试步骤
+姣忎釜鍔熻兘瀹屾垚鍚庯紝蹇呴』閫氳繃浠ヤ笅楠岃瘉鎵嶈兘绠楀畬鎴愶細
+1. **鍔熻兘楠岃瘉** 鈥?鍔熻兘鎸夐鏈熷伐浣?2. **閿欒澶勭悊** 鈥?杈撳叆寮傚父鏃朵笉浼氬穿婧?3. **鎸佷箙鍖?* 鈥?鏁版嵁閲嶅惎鍚庝笉涓㈠け
+4. **鎬ц兘** 鈥?鎿嶄綔鍝嶅簲 < 2 绉?5. **鍙祴璇?* 鈥?鏈夋祴璇曠敤渚嬫垨鎵嬪姩娴嬭瘯姝ラ
+

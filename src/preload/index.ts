@@ -14,6 +14,8 @@ const api = {
     ipcRenderer.invoke('chat:send-message', convId, message, model, apiKey, provider),
   sendMessageStream: (convId: number, message: string, model: string, apiKey: string, provider?: string): void =>
     ipcRenderer.invoke('chat:send-message-stream', convId, message, model, apiKey, provider),
+  sendMessageToolStream: (convId: number, message: string, model: string, apiKey: string, provider?: string, images?: string[]): void =>
+    ipcRenderer.invoke('chat:send-message-tool-stream', convId, message, model, apiKey, provider, images || []),
   onStreamChunk: (callback: (data: any) => void): void => {
     ipcRenderer.on('chat:stream-chunk', (_, data) => callback(data))
   },
@@ -30,8 +32,18 @@ const api = {
   },
   getProviders: (): Promise<any> => ipcRenderer.invoke('chat:get-providers'),
   getOllamaModels: (): Promise<string[]> => ipcRenderer.invoke('chat:get-ollama-models'),
+  getCustomProviders: (): Promise<any> => ipcRenderer.invoke('chat:get-custom-providers'),
+  addCustomProvider: (name: string, baseUrl: string, apiKey: string, models: string[]): Promise<any> =>
+    ipcRenderer.invoke('chat:add-custom-provider', name, baseUrl, apiKey, models),
+  deleteCustomProvider: (name: string): Promise<any> =>
+    ipcRenderer.invoke('chat:delete-custom-provider', name),
+
+  // Image
+  pickAndUploadImage: (): Promise<{base64: string; filename: string} | null> =>
+    ipcRenderer.invoke('chat:pick-and-upload-image'),
 
   // Memory
+  getMemoryGraph: (): Promise<any> => ipcRenderer.invoke('memory:graph'),
   getMemoryStats: (): Promise<any> => ipcRenderer.invoke('memory:stats'),
   searchMemory: (query: string): Promise<any> => ipcRenderer.invoke('memory:search', query),
   addEpisodicMemory: (summary: string, details: string, importance: number): Promise<any> =>
@@ -41,6 +53,7 @@ const api = {
   getEpisodicMemory: (id: number): Promise<any> => ipcRenderer.invoke('memory:get-episodic', id),
   updateEpisodicMemory: (id: number, data: any): Promise<any> => ipcRenderer.invoke('memory:update-episodic', id, data),
   deleteEpisodicMemory: (id: number): Promise<boolean> => ipcRenderer.invoke('memory:delete-episodic', id),
+  deleteSemanticMemory: (id: number): Promise<boolean> => ipcRenderer.invoke('memory:delete-semantic', id),
   listSemanticMemory: (limit?: number, offset?: number, category?: string): Promise<any[]> =>
     ipcRenderer.invoke('memory:list-semantic', limit || 50, offset || 0, category),
   getSemanticMemory: (id: number): Promise<any> => ipcRenderer.invoke('memory:get-semantic', id),
@@ -55,6 +68,31 @@ const api = {
     ipcRenderer.invoke('memory:find-similar', threshold || 0.85),
   mergeMemories: (keepId: number, mergeId: number): Promise<any> =>
     ipcRenderer.invoke('memory:merge', keepId, mergeId),
+
+  // Day 4: Memory Enhancement
+  applyDecay: (halfLifeDays?: number): Promise<any> => ipcRenderer.invoke('memory:apply-decay', halfLifeDays || 30),
+  boostImportance: (memId: number, boost?: number): Promise<any> => ipcRenderer.invoke('memory:boost-importance', memId, boost || 0.1),
+  getForgottenMemories: (threshold?: number, limit?: number): Promise<any[]> =>
+    ipcRenderer.invoke('memory:forgotten', threshold || 0.2, limit || 20),
+  createCrossLink: (episodicId: number, semanticId: number, relation?: string, weight?: number): Promise<any> =>
+    ipcRenderer.invoke('memory:create-cross-link', episodicId, semanticId, relation || 'related', weight || 1.0),
+  getCrossLinksForEpisodic: (episodicId: number): Promise<any[]> => ipcRenderer.invoke('memory:cross-links-episodic', episodicId),
+  getCrossLinksForSemantic: (semanticId: number): Promise<any[]> => ipcRenderer.invoke('memory:cross-links-semantic', semanticId),
+  getAllCrossLinks: (limit?: number): Promise<any[]> => ipcRenderer.invoke('memory:all-cross-links', limit || 100),
+  getRecentEvolution: (limit?: number): Promise<any[]> => ipcRenderer.invoke('memory:recent-evolution', limit || 20),
+  getEvolutionHistory: (memoryId: number, memoryType?: string, limit?: number): Promise<any[]> =>
+    ipcRenderer.invoke('memory:evolution-history', memoryId, memoryType, limit || 50),
+  scheduleReview: (memoryId: number, memoryType: string): Promise<any> =>
+    ipcRenderer.invoke('memory:schedule-review', memoryId, memoryType),
+  performReview: (memoryId: number, memoryType: string, quality: number): Promise<any> =>
+    ipcRenderer.invoke('memory:perform-review', memoryId, memoryType, quality),
+  getDueReviews: (limit?: number): Promise<any[]> => ipcRenderer.invoke('memory:due-reviews', limit || 20),
+  getReviewStats: (): Promise<any> => ipcRenderer.invoke('memory:review-stats'),
+  detectConflicts: (key: string, value: string): Promise<any[]> => ipcRenderer.invoke('memory:detect-conflicts', key, value),
+  resolveConflict: (conflictId: number, resolution: string): Promise<any> =>
+    ipcRenderer.invoke('memory:resolve-conflict', conflictId, resolution),
+  getConflicts: (unresolvedOnly?: boolean, limit?: number): Promise<any[]> =>
+    ipcRenderer.invoke('memory:get-conflicts', unresolvedOnly ?? true, limit || 20),
 
   // Knowledge
   getKnowledgeStats: (): Promise<any> => ipcRenderer.invoke('knowledge:stats'),
@@ -98,6 +136,7 @@ const api = {
 
   // Dashboard
   getDashboard: (): Promise<any> => ipcRenderer.invoke('dashboard:get'),
+  getDashboardFull: (): Promise<any> => ipcRenderer.invoke('dashboard:full'),
 
   // Evolution
   getEvolutionStats: (): Promise<any> => ipcRenderer.invoke('evolution:stats'),
@@ -149,6 +188,44 @@ const api = {
   recordSkillFromTask: (taskId: number): Promise<any> => ipcRenderer.invoke('skills:record-from-task', taskId),
   getSettings: (): Promise<any> => ipcRenderer.invoke('settings:get'),
   setSetting: (key: string, value: string): Promise<any> => ipcRenderer.invoke('settings:set', key, value),
+
+  // System
+  getSystemInfo: (): Promise<any> => ipcRenderer.invoke('system:info'),
+  listProcesses: (sortBy?: string, limit?: number): Promise<any> => ipcRenderer.invoke('system:processes', sortBy || 'cpu', limit || 50),
+  processAction: (pid: number, action: string): Promise<any> => ipcRenderer.invoke('system:process-action', pid, action),
+  execCommand: (command: string, timeout?: number, workdir?: string): Promise<any> => ipcRenderer.invoke('system:exec', command, timeout, workdir),
+  readFile: (path: string, encoding?: string, maxBytes?: number): Promise<any> => ipcRenderer.invoke('system:file-read', path, encoding, maxBytes),
+  writeFile: (path: string, content: string, encoding?: string): Promise<any> => ipcRenderer.invoke('system:file-write', path, content, encoding),
+  listDirectory: (path: string, pattern?: string): Promise<any> => ipcRenderer.invoke('system:file-list', path, pattern),
+  deleteFile: (path: string): Promise<any> => ipcRenderer.invoke('system:file-delete', path),
+  openFile: (path: string): Promise<any> => ipcRenderer.invoke('system:open', path),
+  getClipboard: (): Promise<any> => ipcRenderer.invoke('system:clipboard-get'),
+  setClipboard: (content: string): Promise<any> => ipcRenderer.invoke('system:clipboard-set', content),
+  takeScreenshot: (): Promise<any> => ipcRenderer.invoke('system:screenshot'),
+  getEnv: (): Promise<any> => ipcRenderer.invoke('system:env'),
+  getTools: (): Promise<any> => ipcRenderer.invoke('system:tools'),
+  executeTool: (name: string, args?: any): Promise<any> => ipcRenderer.invoke('system:tool-execute', name, args || {}),
+
+  // TTS
+  getTTSVoices: (): Promise<any> => ipcRenderer.invoke('tts:voices'),
+  synthesizeTTS: (text: string, voice?: string): Promise<any> => ipcRenderer.invoke('tts:synthesize', text, voice || 'zh-CN-XiaoxiaoNeural'),
+
+  // ASR (语音识别)
+  transcribeAudio: (audioBase64: string, modelSize?: string, language?: string): Promise<any> =>
+    ipcRenderer.invoke('asr:transcribe', audioBase64, modelSize || 'small', language || 'zh'),
+  getASRModels: (): Promise<any> => ipcRenderer.invoke('asr:models'),
+  getASRStatus: (): Promise<any> => ipcRenderer.invoke('asr:status'),
+  loadASRModel: (modelSize?: string): Promise<any> => ipcRenderer.invoke('asr:load', modelSize || 'small'),
+
+  // Export / Import
+  exportConversation: (convId: number): Promise<any> => ipcRenderer.invoke('chat:export', convId),
+  exportAllConversations: (): Promise<any> => ipcRenderer.invoke('chat:export-all'),
+  importConversation: (): Promise<any> => ipcRenderer.invoke('chat:import'),
+
+  // Generic HTTP methods
+  get: (path: string): Promise<any> => ipcRenderer.invoke('http:get', path),
+  post: (path: string, body?: any): Promise<any> => ipcRenderer.invoke('http:post', path, body),
+  del: (path: string): Promise<any> => ipcRenderer.invoke('http:del', path),
 }
 
 contextBridge.exposeInMainWorld('api', api)

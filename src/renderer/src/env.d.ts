@@ -16,6 +16,9 @@ interface Api {
   removeStreamListeners: () => void
   getProviders: () => Promise<any>
   getOllamaModels: () => Promise<string[]>
+  getCustomProviders: () => Promise<any>
+  addCustomProvider: (name: string, baseUrl: string, apiKey: string, models: string[]) => Promise<any>
+  deleteCustomProvider: (name: string) => Promise<any>
   getMemoryStats: () => Promise<any>
   searchMemory: (query: string) => Promise<any>
   addEpisodicMemory: (summary: string, details: string, importance: number) => Promise<any>

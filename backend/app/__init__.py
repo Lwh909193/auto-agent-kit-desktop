@@ -1,1 +1,1 @@
-"""AutoAgentKit Desktop Backend"""
+"""Lynx AI Backend"""

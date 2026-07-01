@@ -294,54 +294,77 @@ class AgentEngine:
             self.plan_mode.reset()
 
     def _execute_step(self, description: str, task_id: int) -> dict:
-        """执行单个步骤（模拟执行，实际会调用对应工具）
+        """执行单个步骤，真实调用 system_tools 执行
 
-        返回执行结果和使用的工具
+        根据步骤描述自动匹配工具并调用，返回执行结果。
         """
+        import asyncio
+        from app.core.system_tools import execute_tool_call, TOOL_DEFINITIONS
+
         desc_lower = description.lower()
 
-        # 根据步骤描述选择工具
-        if any(kw in desc_lower for kw in ["搜索", "查找", "查询", "search", "find"]):
+        # 工具匹配映射：关键词 -> (tool_name, params_builder)
+        # 注意：更具体的关键词放前面，避免被通用关键词误匹配
+        tool_map = [
+            (["系统状态", "系统监控", "系统信息", "cpu", "内存", "磁盘"], "system_monitor",
+             lambda: {}),
+            (["浏览器", "browser", "网页"], "browser_navigate",
+             lambda: {"url": description}),
+            (["进程", "process", "启动", "kill"], "start_process",
+             lambda: {"command": description, "timeout": 30}),
+            (["下载", "download"], "download_file",
+             lambda: {"url": description, "timeout": 30}),
+            (["文件", "file", "目录", "folder"], "search_files",
+             lambda: {"pattern": description, "root_dir": ".", "max_results": 10}),
+            (["搜索", "查找", "查询", "search", "find"], "web_search",
+             lambda: {"query": description, "max_results": 5}),
+            (["获取", "读取", "fetch", "read", "get", "抓取"], "web_fetch",
+             lambda: {"url": description, "max_chars": 5000}),
+            (["代码", "实现", "编写", "code", "implement", "write"], "execute_command",
+             lambda: {"command": description, "timeout": 30}),
+            (["分析", "整理", "总结", "analyze", "summarize", "organize"], "web_search",
+             lambda: {"query": description, "max_results": 5}),
+            (["验证", "检查", "测试", "validate", "check", "test"], "web_fetch",
+             lambda: {"url": description, "max_chars": 5000}),
+        ]
+
+        # 匹配工具
+        matched_tool = None
+        matched_params = None
+        for keywords, tool_name, params_builder in tool_map:
+            if any(kw in desc_lower for kw in keywords):
+                matched_tool = tool_name
+                matched_params = params_builder()
+                break
+
+        if not matched_tool:
+            # 默认用 web_search
+            matched_tool = "web_search"
+            matched_params = {"query": description, "max_results": 5}
+
+        # 执行
+        try:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                result = loop.run_until_complete(
+                    execute_tool_call(matched_tool, matched_params)
+                )
+            finally:
+                loop.close()
+
             return {
-                "tool": "web_search",
-                "action": f"搜索: {description}",
-                "result": f"已完成搜索: {description}",
+                "tool": matched_tool,
+                "action": description,
+                "result": result,
                 "status": "ok",
             }
-        elif any(kw in desc_lower for kw in ["获取", "读取", "fetch", "read", "get"]):
+        except Exception as e:
             return {
-                "tool": "web_fetch",
-                "action": f"获取: {description}",
-                "result": f"已获取内容: {description}",
-                "status": "ok",
-            }
-        elif any(kw in desc_lower for kw in ["代码", "实现", "编写", "code", "implement", "write"]):
-            return {
-                "tool": "python_exec",
-                "action": f"代码: {description}",
-                "result": f"代码执行完成: {description}",
-                "status": "ok",
-            }
-        elif any(kw in desc_lower for kw in ["分析", "整理", "总结", "analyze", "summarize", "organize"]):
-            return {
-                "tool": "summarize",
-                "action": f"分析: {description}",
-                "result": f"分析完成: {description}",
-                "status": "ok",
-            }
-        elif any(kw in desc_lower for kw in ["验证", "检查", "测试", "validate", "check", "test"]):
-            return {
-                "tool": "validate",
-                "action": f"验证: {description}",
-                "result": f"验证通过: {description}",
-                "status": "ok",
-            }
-        else:
-            return {
-                "tool": "general",
-                "action": f"执行: {description}",
-                "result": f"步骤完成: {description}",
-                "status": "ok",
+                "tool": matched_tool,
+                "action": description,
+                "result": {"error": str(e)},
+                "status": "error",
             }
 
     def _record_execution(self, task_id: int, status: str, results: list):

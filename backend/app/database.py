@@ -265,6 +265,67 @@ def init_database():
         )
     """)
 
+    # ========== 记忆进化日志 ==========
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS memory_evolution_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            memory_id INTEGER NOT NULL,
+            memory_type TEXT NOT NULL CHECK(memory_type IN ('episodic', 'semantic', 'procedural')),
+            field TEXT NOT NULL,
+            old_value TEXT,
+            new_value TEXT,
+            reason TEXT,
+            created_at REAL NOT NULL
+        )
+    """)
+
+    # ========== 记忆复习（间隔重复） ==========
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS memory_reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            memory_id INTEGER NOT NULL,
+            memory_type TEXT NOT NULL CHECK(memory_type IN ('episodic', 'semantic', 'procedural')),
+            interval_days REAL DEFAULT 1.0,
+            ease_factor REAL DEFAULT 2.5,
+            next_review_at REAL NOT NULL,
+            last_reviewed_at REAL,
+            review_count INTEGER DEFAULT 0,
+            created_at REAL NOT NULL
+        )
+    """)
+
+    # ========== 跨类型链接（情景↔语义） ==========
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS cross_type_links (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            episodic_id INTEGER NOT NULL,
+            semantic_id INTEGER NOT NULL,
+            relation TEXT DEFAULT 'related',
+            weight REAL DEFAULT 1.0,
+            created_at REAL NOT NULL,
+            FOREIGN KEY (episodic_id) REFERENCES episodic_memory(id) ON DELETE CASCADE,
+            FOREIGN KEY (semantic_id) REFERENCES semantic_memory(id) ON DELETE CASCADE
+        )
+    """)
+
+    # ========== 记忆冲突 ==========
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS memory_conflicts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            memory_id_a INTEGER NOT NULL,
+            memory_id_b INTEGER NOT NULL,
+            type_a TEXT NOT NULL,
+            type_b TEXT NOT NULL,
+            field TEXT NOT NULL,
+            value_a TEXT NOT NULL,
+            value_b TEXT NOT NULL,
+            severity REAL DEFAULT 0.5,
+            resolved INTEGER DEFAULT 0,
+            resolution TEXT,
+            created_at REAL NOT NULL
+        )
+    """)
+
     conn.commit()
     conn.close()
     print(f"Database initialized at {get_db_path()}")

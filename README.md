@@ -1,6 +1,6 @@
-# AutoAgentKit Desktop
+# Lynx AI
 
-**AI Agent 操作台** — 聚合聊天 + 本地记忆系统 + 知识库 + 技能库 + 自进化引擎
+**心有灵犀的桌面智能助手** — 聚合聊天 + 本地记忆系统 + 知识库 + 技能库 + 自进化引擎
 
 完全本地运行，零外部依赖，所有数据存本地。
 
@@ -20,14 +20,14 @@
 
 ### 下载安装包
 
-从 [Releases](https://github.com/Lwh909193/auto-agent-kit-desktop/releases) 下载最新安装包。
+从 [Releases](https://github.com/Lwh909193/lynx-ai/releases) 下载最新安装包。
 
 ### 从源码构建
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/Lwh909193/auto-agent-kit-desktop.git
-cd auto-agent-kit-desktop
+git clone https://github.com/Lwh909193/lynx-ai.git
+cd lynx-ai
 
 # 2. 安装前端依赖
 npm install
@@ -49,7 +49,7 @@ npm run build:linux # Linux
 ## 项目结构
 
 ```
-AutoAgentKit-Desktop/
+Lynx AI/
 ├── src/                    # Electron 前端
 │   ├── main/              # 主进程（窗口管理 + IPC + 调度器）
 │   ├── preload/           # IPC 桥接（安全上下文）
@@ -65,7 +65,7 @@ AutoAgentKit-Desktop/
 │   │       ├── skill_system.py     # 技能系统
 │   │       ├── agent_engine.py     # Agent 引擎
 │   │       └── evolution_engine.py # 自进化引擎
-│   ├── auto_agent_kit/    # AutoAgentKit v0.3.0 源码
+│   ├── auto_agent_kit/    # AutoAgentKit 核心引擎
 │   ├── data/              # SQLite 数据库文件
 │   ├── requirements.txt   # Python 依赖
 │   └── run.py             # 后端启动脚本
@@ -83,7 +83,7 @@ AutoAgentKit-Desktop/
 - **前端**: Electron 42 + React 18 + Vite 5 + TypeScript
 - **后端**: Python 3.14 + FastAPI + Uvicorn
 - **数据库**: SQLite 3.50（FTS5 全文搜索）
-- **AI 核心**: AutoAgentKit v0.3.0（计划执行 / 错误反射 / 工具路由 / 插件系统）
+- **AI 核心**: AutoAgentKit（计划执行 / 错误反射 / 工具路由 / 插件系统）
 - **向量搜索**: 纯 Python BM25（零外部向量数据库依赖）
 
 ## 许可证

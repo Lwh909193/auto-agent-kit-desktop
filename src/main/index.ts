@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, globalShortcut, Tray, Menu, nativeImage } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { spawn, ChildProcess } from 'child_process'
@@ -187,24 +187,94 @@ function backendDelete(path: string): Promise<any> {
   })
 }
 
-// ========== Window Creation ==========
+// ========== Window Management ==========
+
+let mainWindow: BrowserWindow | null = null
+let crashCount = 0
+const MAX_CRASH_RECOVERY = 5
+let rendererWatchdog: ReturnType<typeof setInterval> | null = null
 
 function createWindow(): void {
-  const mainWindow = new BrowserWindow({
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try { mainWindow.destroy() } catch {}
+  }
+
+  mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
     minWidth: 900,
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
+    backgroundColor: '#1a1a2e',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webgl: true,
+      webviewTag: true
     }
   })
 
   mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+    mainWindow?.show()
+  })
+
+  // Close to tray instead of quitting
+  mainWindow.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault()
+      mainWindow?.hide()
+    }
+  })
+
+  // Robust crash recovery: destroy and recreate window
+  mainWindow.webContents.on('crashed', (_event, _killed) => {
+    crashCount++
+    console.log(`[main] Renderer crashed (${crashCount}/${MAX_CRASH_RECOVERY}), recreating window...`)
+    if (crashCount <= MAX_CRASH_RECOVERY) {
+      setTimeout(() => {
+        createWindow()
+      }, 2000)
+    }
+  })
+
+  mainWindow.webContents.on('unresponsive', () => {
+    console.log('[main] Renderer unresponsive, reloading...')
+    setTimeout(() => {
+      mainWindow?.reload()
+    }, 3000)
+  })
+
+  mainWindow.webContents.on('responsive', () => {
+    console.log('[main] Renderer responsive again')
+  })
+
+  mainWindow.webContents.on('did-finish-load', () => {
+    crashCount = 0
+    console.log('[main] Renderer loaded successfully')
+  })
+
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
+    console.log(`[main] Renderer failed to load: ${errorCode} ${errorDescription}`)
+    crashCount++
+    if (crashCount <= MAX_CRASH_RECOVERY) {
+      setTimeout(() => createWindow(), 3000)
+    }
+  })
+
+  // Capture renderer console logs for diagnostics
+  // Note: Electron console-message uses positional args (event, level, message, line, sourceId)
+  mainWindow.webContents.on('console-message', (_event: any, level: number, message: string, line: number, sourceId: string) => {
+    const levelName = ['verbose', 'info', 'warning', 'error'][level] || 'unknown'
+    if (level >= 2) {
+      console.log(`[renderer:${levelName}] ${message} (${sourceId}:${line})`)
+    }
+  })
+
+  mainWindow.webContents.on('destroyed', () => {
+    console.log('[main] Renderer destroyed')
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -217,6 +287,28 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  // Start renderer watchdog: ping every 30s to detect silent death
+  startRendererWatchdog()
+}
+
+function startRendererWatchdog(): void {
+  if (rendererWatchdog) clearInterval(rendererWatchdog)
+  rendererWatchdog = setInterval(() => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    try {
+      // Try to execute JS in renderer to check if it's alive
+      mainWindow.webContents.executeJavaScript('true').catch(() => {
+        console.log('[watchdog] Renderer unresponsive, attempting recovery...')
+        crashCount++
+        if (crashCount <= MAX_CRASH_RECOVERY) {
+          createWindow()
+        }
+      })
+    } catch {
+      // ignore
+    }
+  }, 30000)
 }
 
 // ========== IPC Handlers ==========
@@ -301,6 +393,37 @@ function registerIpcHandlers(): void {
     } catch { return false }
   })
 
+  // Export / Import
+  ipcMain.handle('chat:export', (_, convId) => backendGet(`/api/chat/export/${convId}`))
+  ipcMain.handle('chat:export-all', () => backendGet('/api/chat/export-all'))
+  ipcMain.handle('chat:import', async () => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [{ name: '对话备份', extensions: ['json'] }]
+    })
+    if (result.canceled || result.filePaths.length === 0) return null
+    const fs = require('fs')
+    const raw = fs.readFileSync(result.filePaths[0], 'utf-8')
+    const data = JSON.parse(raw)
+    return await backendPost('/api/chat/import', { data })
+  })
+
+  // Generic HTTP methods for custom API calls
+  ipcMain.handle('http:get', (_, path: string) => backendGet(path))
+  ipcMain.handle('http:post', (_, path: string, body: any) => backendPost(path, body))
+  ipcMain.handle('http:del', (_, path: string) => backendDelete(path))
+
+  // Image upload
+  ipcMain.handle('chat:pick-and-upload-image', async () => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp'] }]
+    })
+    if (result.canceled || result.filePaths.length === 0) return null
+    const filePath = result.filePaths[0]
+    return await backendPost('/api/chat/upload-image', { path: filePath })
+  })
+
   // Chat
   ipcMain.handle('chat:list-conversations', () => backendGet('/api/chat/conversations'))
   ipcMain.handle('chat:create-conversation', (_, title) =>
@@ -357,10 +480,59 @@ function registerIpcHandlers(): void {
     req.write(json)
     req.end()
   })
+
+  ipcMain.handle('chat:send-message-tool-stream', async (event, convId, message, model, apiKey, provider, images = []) => {
+    const json = JSON.stringify({
+      conversation_id: convId, message, model, api_key: apiKey, provider: provider || 'deepseek', images
+    })
+    const url = `${BACKEND_URL}/api/chat/completions/tool-stream`
+    const req = http.request(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(json) }
+    }, (res) => {
+      let buffer = ''
+      res.on('data', (chunk: Buffer) => {
+        buffer += chunk.toString()
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.slice(6))
+              event.sender.send('chat:stream-chunk', data)
+            } catch { /* skip malformed */ }
+          }
+        }
+      })
+      res.on('end', () => {
+        if (buffer.startsWith('data: ')) {
+          try {
+            const data = JSON.parse(buffer.slice(6))
+            event.sender.send('chat:stream-chunk', data)
+          } catch { /* skip */ }
+        }
+        event.sender.send('chat:stream-done')
+      })
+      res.on('error', (err) => {
+        event.sender.send('chat:stream-error', err.message)
+      })
+    })
+    req.on('error', (err) => {
+      event.sender.send('chat:stream-error', err.message)
+    })
+    req.write(json)
+    req.end()
+  })
   ipcMain.handle('chat:get-providers', () => backendGet('/api/chat/providers'))
   ipcMain.handle('chat:get-ollama-models', () => backendGet('/api/chat/ollama-models'))
+  ipcMain.handle('chat:get-custom-providers', () => backendGet('/api/chat/custom-providers'))
+  ipcMain.handle('chat:add-custom-provider', (_, name, baseUrl, apiKey, models) =>
+    backendPost('/api/chat/custom-providers', { name, base_url: baseUrl, api_key: apiKey, models }))
+  ipcMain.handle('chat:delete-custom-provider', (_, name) =>
+    backendDelete(`/api/chat/custom-providers/${encodeURIComponent(name)}`))
 
   // Memory
+  ipcMain.handle('memory:graph', () => backendGet('/api/memory/graph'))
   ipcMain.handle('memory:stats', () => backendGet('/api/memory/stats'))
   ipcMain.handle('memory:search', (_, query) => backendGet(`/api/memory/search?query=${encodeURIComponent(query)}`))
   ipcMain.handle('memory:add-episodic', (_, summary, details, importance) =>
@@ -376,6 +548,8 @@ function registerIpcHandlers(): void {
     backendPost(`/api/memory/episodic/${memId}`, data).catch(() => null))
   ipcMain.handle('memory:delete-episodic', (_, memId) =>
     backendPost(`/api/memory/episodic/${memId}`, {}).then(() => true).catch(() => false))
+  ipcMain.handle('memory:delete-semantic', (_, memId) =>
+    backendDelete(`/api/memory/semantic/${memId}`).then(() => true).catch(() => false))
   ipcMain.handle('memory:list-semantic', (_, limit, offset, category) => {
     let path = `/api/memory/semantic?limit=${limit}&offset=${offset}`
     if (category) path += `&category=${encodeURIComponent(category)}`
@@ -393,6 +567,42 @@ function registerIpcHandlers(): void {
     backendGet(`/api/memory/similar?threshold=${threshold || 0.85}`))
   ipcMain.handle('memory:merge', (_, keepId, mergeId) =>
     backendPost('/api/memory/merge', { keep_id: keepId, merge_id: mergeId }))
+
+  // Day 4: Memory Enhancement
+  ipcMain.handle('memory:apply-decay', (_, halfLifeDays) =>
+    backendPost(`/api/memory/decay?half_life_days=${halfLifeDays || 30}`, {}))
+  ipcMain.handle('memory:boost-importance', (_, memId, boost) =>
+    backendPost(`/api/memory/boost/${memId}?boost=${boost || 0.1}`, {}))
+  ipcMain.handle('memory:forgotten', (_, threshold, limit) =>
+    backendGet(`/api/memory/forgotten?threshold=${threshold || 0.2}&limit=${limit || 20}`))
+  ipcMain.handle('memory:create-cross-link', (_, episodicId, semanticId, relation, weight) =>
+    backendPost('/api/memory/cross-links', { episodic_id: episodicId, semantic_id: semanticId, relation: relation || 'related', weight: weight || 1.0 }))
+  ipcMain.handle('memory:cross-links-episodic', (_, episodicId) =>
+    backendGet(`/api/memory/cross-links/episodic/${episodicId}`))
+  ipcMain.handle('memory:cross-links-semantic', (_, semanticId) =>
+    backendGet(`/api/memory/cross-links/semantic/${semanticId}`))
+  ipcMain.handle('memory:all-cross-links', (_, limit) =>
+    backendGet(`/api/memory/cross-links?limit=${limit || 100}`))
+  ipcMain.handle('memory:recent-evolution', (_, limit) =>
+    backendGet(`/api/memory/evolution?limit=${limit || 20}`))
+  ipcMain.handle('memory:evolution-history', (_, memoryId, memoryType, limit) => {
+    let path = `/api/memory/evolution/${memoryId}?limit=${limit || 50}`
+    if (memoryType) path += `&memory_type=${memoryType}`
+    return backendGet(path)
+  })
+  ipcMain.handle('memory:schedule-review', (_, memoryId, memoryType) =>
+    backendPost('/api/memory/reviews/schedule', { memory_id: memoryId, memory_type: memoryType }))
+  ipcMain.handle('memory:perform-review', (_, memoryId, memoryType, quality) =>
+    backendPost('/api/memory/reviews/perform', { memory_id: memoryId, memory_type: memoryType, quality }))
+  ipcMain.handle('memory:due-reviews', (_, limit) =>
+    backendGet(`/api/memory/reviews/due?limit=${limit || 20}`))
+  ipcMain.handle('memory:review-stats', () => backendGet('/api/memory/reviews/stats'))
+  ipcMain.handle('memory:detect-conflicts', (_, key, value) =>
+    backendPost('/api/memory/conflicts/detect', { key, value }))
+  ipcMain.handle('memory:resolve-conflict', (_, conflictId, resolution) =>
+    backendPost(`/api/memory/conflicts/${conflictId}/resolve`, { resolution }))
+  ipcMain.handle('memory:get-conflicts', (_, unresolvedOnly, limit) =>
+    backendGet(`/api/memory/conflicts?unresolved_only=${unresolvedOnly ?? true}&limit=${limit || 20}`))
 
   // Knowledge
   ipcMain.handle('knowledge:stats', () => backendGet('/api/knowledge/stats'))
@@ -441,6 +651,7 @@ function registerIpcHandlers(): void {
 
   // Dashboard
   ipcMain.handle('dashboard:get', () => backendGet('/api/dashboard'))
+  ipcMain.handle('dashboard:full', () => backendGet('/api/dashboard/full'))
 
   // Evolution
   ipcMain.handle('evolution:stats', () => backendGet('/api/evolution/stats'))
@@ -534,6 +745,34 @@ function registerIpcHandlers(): void {
   // Evolution Scheduler Status
   ipcMain.handle('evolution:get-scheduler-status', () => backendGet('/api/evolution/scheduler-status'))
 
+  // ========== System API ==========
+  ipcMain.handle('system:info', () => backendGet('/api/system/info'))
+  ipcMain.handle('system:processes', (_, sortBy, limit) => backendGet(`/api/system/processes?sort_by=${sortBy || 'cpu'}&limit=${limit || 50}`))
+  ipcMain.handle('system:process-action', (_, pid, action) => backendPost('/api/system/processes/action', { pid, action }))
+  ipcMain.handle('system:exec', (_, command, timeout, workdir) => backendPost('/api/system/exec', { command, timeout: timeout || 30, workdir }))
+  ipcMain.handle('system:file-read', (_, path, encoding, maxBytes) => backendPost('/api/system/file/read', { path, encoding: encoding || 'utf-8', max_bytes: maxBytes || 102400 }))
+  ipcMain.handle('system:file-write', (_, path, content, encoding) => backendPost('/api/system/file/write', { path, content, encoding: encoding || 'utf-8' }))
+  ipcMain.handle('system:file-list', (_, path, pattern) => backendPost('/api/system/file/list', { path, pattern }))
+  ipcMain.handle('system:file-delete', (_, path) => backendPost('/api/system/file/delete', { path }))
+  ipcMain.handle('system:open', (_, path) => backendPost('/api/system/open', { path }))
+  ipcMain.handle('system:clipboard-get', () => backendGet('/api/system/clipboard'))
+  ipcMain.handle('system:clipboard-set', (_, content) => backendPost('/api/system/clipboard', { content }))
+  ipcMain.handle('system:screenshot', () => backendPost('/api/system/screenshot', {}))
+  ipcMain.handle('system:env', () => backendGet('/api/system/env'))
+  ipcMain.handle('system:tools', () => backendGet('/api/system/tools'))
+  ipcMain.handle('system:tool-execute', (_, name, args) => backendPost('/api/system/tools/execute', { name, args: args || {} }))
+
+  // TTS
+  ipcMain.handle('tts:voices', () => backendGet('/api/tts/voices'))
+  ipcMain.handle('tts:synthesize', (_, text, voice) => backendPost('/api/tts/synthesize', { text, voice: voice || 'zh-CN-XiaoxiaoNeural' }))
+
+  // ASR (语音识别)
+  ipcMain.handle('asr:transcribe', (_, audioBase64, modelSize, language) =>
+    backendPost('/api/asr/transcribe', { audio_base64: audioBase64, model_size: modelSize || 'small', language: language || 'zh' }))
+  ipcMain.handle('asr:models', () => backendGet('/api/asr/models'))
+  ipcMain.handle('asr:status', () => backendGet('/api/asr/status'))
+  ipcMain.handle('asr:load', (_, modelSize) => backendPost('/api/asr/load', { model_size: modelSize || 'small' }))
+
   ipcMain.handle('settings:set', (_, key, value) => {
     // Send as raw string, not JSON.stringify'd
     return new Promise((resolve, reject) => {
@@ -555,10 +794,90 @@ function registerIpcHandlers(): void {
   })
 }
 
+// ========== System Tray ==========
+
+let tray: Tray | null = null
+let isQuitting = false
+
+function createTray(): void {
+  // Create a 16x16 tray icon
+  const icon = nativeImage.createEmpty()
+  // Use a simple colored square as fallback icon
+  const size = 16
+  const canvas = Buffer.alloc(size * size * 4, 0)
+  // Fill with accent color (blue-ish)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4
+      canvas[i] = 0x4a      // R
+      canvas[i + 1] = 0x9e  // G
+      canvas[i + 2] = 0xff  // B
+      canvas[i + 3] = 0xff  // A
+    }
+  }
+  const trayIcon = nativeImage.createFromBuffer(canvas, { width: size, height: size })
+
+  tray = new Tray(trayIcon)
+  tray.setToolTip('Lynx AI')
+
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: '显示窗口',
+      click: () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.show()
+          mainWindow.focus()
+        }
+      }
+    },
+    {
+      label: '隐藏窗口',
+      click: () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.hide()
+        }
+      }
+    },
+    { type: 'separator' },
+    {
+      label: '退出',
+      click: () => {
+        isQuitting = true
+        scheduler.stop()
+        stopBackend()
+        app.quit()
+      }
+    }
+  ])
+
+  tray.setContextMenu(contextMenu)
+
+  // Double-click tray icon to show window
+  tray.on('double-click', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show()
+      mainWindow.focus()
+    }
+  })
+}
+
 // ========== App Lifecycle ==========
 
+// Let Electron auto-detect best renderer (GPU if available, software fallback)
+// Explicit GPU disable causes black screen on some Windows configurations
+// Crash recovery handles any renderer process failures
+
+// Catch uncaught exceptions in main process
+process.on('uncaughtException', (error) => {
+  console.error('[main] Uncaught exception:', error.message, error.stack)
+})
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[main] Unhandled rejection:', reason)
+})
+
 app.whenReady().then(() => {
-  electronApp.setAppUserModelId('com.aolongzhizun.autoagentkit.desktop')
+  electronApp.setAppUserModelId('com.aolongzhizun.lynx-ai')
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
@@ -567,6 +886,7 @@ app.whenReady().then(() => {
   registerIpcHandlers()
   startBackend()
   createWindow()
+  createTray()
 
   // Wait for backend to be ready, then start scheduler
   const waitForBackend = setInterval(async () => {
@@ -589,6 +909,11 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
+  // Don't quit if we're recovering from a renderer crash
+  if (crashCount > 0 && crashCount <= MAX_CRASH_RECOVERY) {
+    console.log('[main] Window closed during crash recovery, waiting for recreate...')
+    return
+  }
   scheduler.stop()
   stopBackend()
   if (process.platform !== 'darwin') {

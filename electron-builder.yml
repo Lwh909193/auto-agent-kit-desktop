@@ -1,8 +1,10 @@
-appId: com.aolongzhizun.autoagentkit.desktop
-productName: AutoAgentKit Desktop
+appId: com.aolongzhizun.lynx-ai
+productName: Lynx AI
 directories:
   buildResources: resources
   output: dist
+asar: false
+electronDist: ./node_modules/electron/dist
 files:
   - '!**/.vscode/*'
   - '!src/*'
@@ -20,13 +22,13 @@ extraResources:
       - '!.venv/**'
       - '!data/**'
 win:
-  executableName: auto-agent-kit-desktop
+  executableName: lynx-ai
   target:
     - nsis
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
+  shortcutName: Lynx AI
+  uninstallDisplayName: Lynx AI
   createDesktopShortcut: always
   oneClick: false
   allowToChangeInstallationDirectory: true
